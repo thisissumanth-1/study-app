@@ -1,0 +1,4 @@
+{"name":"Study","short_name":"Study","id":"./","start_url":"./#today","scope":"./","display":"standalone",
+"background_color":"#f6f7f4","theme_color":"#1d5c57",
+"icons":[{"src":"icons/192.png","sizes":"192x192","type":"image/png"},{"src":"icons/512.png","sizes":"512x512","type":"image/png"},{"src":"icons/mask.png","sizes":"512x512","type":"image/png","purpose":"maskable"}],
+"shortcuts":[{"name":"Add a doubt","url":"./#doubts/new","icons":[{"src":"icons/192.png","sizes":"192x192"}]},{"name":"Today","url":"./#today","icons":[{"src":"icons/192.png","sizes":"192x192"}]}]}

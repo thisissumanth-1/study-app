@@ -1,0 +1,74 @@
+<!-- Noise vs systematic error | About 60 minutes, in 7 small parts -->
+<p><strong>The question for this lesson:</strong> when a number looks wrong, would more data fix it?</p>
+<p>If something is unclear, tap <strong>+ Doubt</strong>. It saves which part you were reading. If it blocks you, stop and ask. If not, mark it “can wait” and carry on.</p>
+
+<h2>1. Start with your own model</h2>
+<p>Your sales forecast from the practice notebook had an error of 0.064. Now look at its mistakes one weekday at a time.</p>
+<p><strong>Do this first, in Jupyter:</strong> take <code>y_test - pred</code>, group it by day of the week, and look at the average for each day. A positive number means the model forecast too low.</p>
+<details><summary>I have tried it. Show the averages.</summary>
+<table><tr><th>Day</th><th>Average error (units)</th><th>Days in test</th></tr>
+<tr><td>Monday</td><td>−14.0</td><td>14</td></tr><tr><td>Tuesday</td><td>−3.9</td><td>14</td></tr><tr><td>Wednesday</td><td>−4.3</td><td>14</td></tr><tr><td>Thursday</td><td>+3.0</td><td>14</td></tr><tr><td>Friday</td><td>−9.0</td><td>15</td></tr><tr><td><strong>Saturday</strong></td><td><strong>+29.7</strong></td><td>14</td></tr><tr><td>Sunday</td><td>+6.2</td><td>14</td></tr></table>
+<p>Across all 99 days the average error is only +1.0. The overall number looks healthy and hides the Saturday problem.</p>
+<p><strong>Think before you go on:</strong> Wednesday is off by 4 and Saturday by 30. Are both real problems?</p></details>
+
+<h2>2. Two kinds of error</h2>
+<table><tr><th></th><th>Noise</th><th>Systematic error</th></tr>
+<tr><td>What it is</td><td>Random ups and downs</td><td>A push in one direction</td></tr>
+<tr><td>Direction</td><td>Sometimes high, sometimes low</td><td>The same way each time</td></tr>
+<tr><td>With more data</td><td>Averages out</td><td><strong>Stays</strong></td></tr>
+<tr><td>What fixes it</td><td>More data</td><td>Changing the method or the data you collect</td></tr></table>
+<p>Think of a kitchen scale. If it shows 498 g, 503 g, then 499 g for the same bag, that is noise: weigh it ten times and take the average. If it always shows 50 g too much, ten weighings give you a very precise wrong answer.</p>
+
+<h2>3. How big is the noise?</h2>
+<p>You need a size for noise before you can say “this is too big to be luck”. That size is the <strong>standard error</strong>: how much an average would typically move if you collected the same amount of data again.</p>
+<p class="f">SE = s ÷ √n</p>
+<ul><li><strong>s</strong> is the standard deviation: how far single values typically sit from their average.</li><li><strong>n</strong> is how many values you averaged.</li></ul>
+<p><strong>Small example.</strong> Saturday errors have s = 21.9 and n = 14.</p>
+<p class="f">SE = 21.9 ÷ √14 = 21.9 ÷ 3.74 = 5.9 units</p>
+<p>The square root matters: to halve the noise you need <strong>four times</strong> the data, not twice.</p>
+<p><strong>For a rate</strong>, such as the share of viewers who buy, each value is 0 or 1, and the formula becomes:</p>
+<p class="f">SE = √( p × (1 − p) ÷ n )</p>
+<p>Here <strong>p</strong> is the rate and <strong>n</strong> is the number of viewers.</p>
+
+<h2>4. Noise or not?</h2>
+<p>A rough rule: an average more than about <strong>2 standard errors</strong> from zero is hard to explain by luck alone.</p>
+<p>Work out both before you look:</p>
+<ol><li>Saturday: average +29.7, SE 5.9</li><li>Wednesday: average −4.3, SE 7.0</li></ol>
+<details><summary>Check my answer</summary>
+<p><strong>Saturday:</strong> 29.7 ÷ 5.9 ≈ 5 standard errors. Not luck. The model is always too low on Saturdays.</p>
+<p><strong>Wednesday:</strong> 4.3 ÷ 7.0 ≈ 0.6 standard errors. Easily luck. Leave it alone.</p>
+<p><strong>Why Saturday?</strong> The model only knows recent averages and yesterday. Nothing tells it that tomorrow is a weekend. A thousand more Saturdays would not help. A weekend column would.</p></details>
+<p>One caution: you checked seven days. The more groups you check, the more likely one passes 2 standard errors by luck. A value near 2 needs a second look; a value of 5 does not.</p>
+
+<h2>5. Why more data can’t fix everything</h2>
+<p>Back to the test question. Product X: 20 views, 3 purchases, 15%. It was shown only to people who searched for it by name.</p>
+<p>The picture uses a made-up “true” rate: suppose X would sell to 5% of people if <em>everyone</em> saw it.</p>
+<svg viewBox="0 0 360 200" role="img" aria-label="As views of product X rise from 20 to 5,000, the likely range narrows around 15 percent, but never moves to the 5 percent rate for all visitors.">
+<line class="ref" x1="70" y1="22" x2="70" y2="172"/><text x="76" y="16">5%: rate if everyone saw it</text>
+<text x="190" y="42">20 views</text><line class="bar" x1="20" y1="54" x2="326" y2="54"/><circle class="pt" cx="170" cy="54" r="5"/>
+<text x="190" y="92">200 views</text><line class="bar" x1="121" y1="104" x2="219" y2="104"/><circle class="pt" cx="170" cy="104" r="5"/>
+<text x="190" y="142">5,000 views</text><line class="bar" x1="160" y1="154" x2="180" y2="154"/><circle class="pt" cx="170" cy="154" r="5"/>
+<text x="12" y="192">0%</text><text x="156" y="192">15%</text><text x="306" y="192">30%</text></svg>
+<p>With 20 views the SE is about 8 percentage points. With 5,000 it is about 0.5. The range gets narrow, but it closes in on <strong>15%, the wrong number</strong>. You have become more certain about the wrong answer.</p>
+<p>The noise went away. The effect of <em>who was asked</em> stayed.</p>
+
+<h2>6. The two together</h2>
+<p>For repeated errors of the same kind, the two parts add up like this:</p>
+<p class="f">average squared error ≈ bias² + variance</p>
+<ul><li><strong>bias</strong> is the average error: the systematic part.</li><li><strong>variance</strong> is s²: the random part.</li></ul>
+<p><strong>Saturday:</strong> 29.7² + 21.9² = 882 + 480 = 1,362. About 65% of the Saturday problem is systematic, so fix that first.</p>
+<p><strong>A word that causes confusion.</strong> “Bias” has two common meanings:</p>
+<ul><li><strong>Forecast bias:</strong> forecasts that lean one way, such as always too low. That is what you measured here.</li><li><strong>High bias in a model:</strong> the model is too simple to learn the pattern, whatever data you give it.</li></ul>
+<p>They can appear together, as they did here, but one doesn’t prove the other. A forecast can lean low only because the training data was from a quiet season.</p>
+
+<h2>7. Practice</h2>
+<p>For each one, decide: noise, systematic, or both? What would you do?</p>
+<ol><li>A survey about delivery is sent only to people whose order arrived.</li><li>A new product sold 0 units on its first day.</li><li>An A/B test shows +8% after one day with 300 visitors.</li><li>Products in the first row get more clicks than products in the tenth row.</li><li>Stock ran out at noon, and the day’s sales were used to train a forecast.</li></ol>
+<details><summary>Check my answers</summary>
+<ol><li><strong>Systematic.</strong> The unhappiest people were never asked. More replies won’t help. Send it to everyone who ordered.</li><li><strong>Mostly noise.</strong> One day is too little to judge. Wait, or lean on similar products.</li><li><strong>Mostly noise.</strong> Work out the SE and keep the test running for its planned time.</li><li><strong>Systematic.</strong> Position gets clicks by itself. More clicks won’t remove it. Compare products at the same position, or mix the order at random.</li><li><strong>Systematic.</strong> Sales are lower than what people wanted, every time stock runs out. Mark those days and don’t treat them as true demand.</li></ol></details>
+<h3>Write the code yourself</h3>
+<p>In Jupyter, simulate product X with <code>rng.binomial</code>. Use a true rate of 5%, but let searchers buy at 15%. Collect 20 views, then 5,000, and repeat each 1,000 times. <strong>Write down your prediction first:</strong> what happens to the spread, and what happens to the centre?</p>
+
+<h2>Close the topic</h2>
+<p>Without looking back, explain:</p>
+<ol><li>the difference between the two kinds of error;</li><li>how you would tell them apart, using a standard error;</li><li>one example from your own work or from this lesson.</li></ol>
