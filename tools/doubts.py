@@ -1,4 +1,5 @@
 """Read and answer doubts from the private data repository.
+  python tools/doubts.py status [days]        everything done in the app in the last days (default 7)
   python tools/doubts.py list                 open doubts
   python tools/doubts.py answer <id> <file>   save an answer; it appears in the app after a sync
 Expects the private repository cloned next to this one, as ../study-data"""
@@ -16,11 +17,27 @@ def read():
         for k, r in d.items():
             if k not in allr or r["at"] > allr[k]["at"]: allr[k] = r
     return allr
+def status(allr, days):
+    since = (time.time() - days * 86400) * 1000
+    when = lambda r: time.strftime("%d %b %H:%M", time.localtime(r["at"] / 1000))
+    rows = sorted((r for r in allr.values() if r["at"] >= since and not r.get("deleted")), key=lambda r: r["at"])
+    print(f"Changes in the last {days} days: {len(rows)}")
+    for r in rows:
+        t = r["type"]
+        if t == "log": print(f"{when(r)}  studied {r['min']} min, {r['kind']}, day {r['day']}, item {r.get('item')}")
+        elif t == "proof": print(f"{when(r)}  explained {r['item']} ({r['title']}):\n    {r['text']}")
+        elif t == "done": print(f"{when(r)}  {'closed' if r['done'] else 'reopened'} {r['id'][5:]}")
+        elif t == "test": print(f"{when(r)}  test {r['week']}: {r['result']}. {r.get('note','')}")
+        elif t == "doubt": print(f"{when(r)}  doubt [{r['level']}, {'open' if r.get('open') else 'solved'}, {'answered' if 'ans:'+r['id'] in allr else 'not answered'}] {r.get('about','')}\n    {r['text']}\n    {r['id']}")
+    for f in sorted((D / "data").glob("*.json")):
+        t = subprocess.run(["git", "-C", str(D), "log", "-1", "--format=%cr", "--", f"data/{f.name}"], capture_output=True, text=True).stdout.strip()
+        print(f"last upload from {f.stem}: {t}")
 def main(a):
     if not D.exists(): sys.exit(f"Not found: {D}. Clone the private data repository there first.")
     git("pull", "--quiet", "--rebase")
     allr = read()
-    if a[:1] == ["list"]:
+    if a[:1] == ["status"]: status(allr, int(a[1]) if len(a) > 1 else 7)
+    elif a[:1] == ["list"]:
         for r in sorted((r for r in allr.values() if r["type"] == "doubt" and r.get("open") and not r.get("deleted")), key=lambda r: r["made"]):
             print(f"{r['id']} [{r['level']}] {r.get('about','')}\n  {r['text']}\n  answered: {'yes' if 'ans:'+r['id'] in allr else 'no'}")
     elif a[:1] == ["answer"] and len(a) == 3:
