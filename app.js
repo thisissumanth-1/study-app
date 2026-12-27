@@ -60,7 +60,7 @@ plan(){const all=C.load(),cur=C.current(all);return[el('h1',{},'Plan'),...PLAN.w
  i>PLAN.weeks.indexOf(cur)?p('Opens after the week '+i+' test. You can look, but finish that first.','mute'):null,
  w.items.map(x=>{const it=itemOf(x[0]),c=el('input',{type:'checkbox',checked:C.done(all,it.id),onchange:e=>{if(e.target.checked){if(it.kind==='theory')e.target.checked=false;finish(it)}else save({id:'done:'+it.id,type:'done',done:false})}});return el('label',{className:'chk'},c,el('span',{},it.lesson&&LESSONS[it.lesson]?el('a',{href:'#lesson/'+it.lesson},it.title):it.title,el('span',{className:'mute'},KIND[it.kind])))}),
  el('div',{className:'row'},btn(t?'Change test result':'Record test result',()=>testDialog(w),'alt')))})]},
-lessons(){const all=C.load(),k=Object.keys(LESSONS).sort();return[el('h1',{},'Lessons'),p('Lessons are stored on this device, so they open without internet.','mute'),...k.map(id=>{const it=PLAN.weeks.flatMap(w=>w.items).find(i=>i[3]===id);return card(el('h3',{},el('a',{href:'#lesson/'+id},LESSONS[id].title)),p(LESSONS[id].time+(it&&C.done(all,it[0])?' · closed':''),'mute'))}),p('New lessons are added as you reach them.','mute')]},
+lessons(){const all=C.load(),k=Object.keys(LESSONS).sort();return[el('h1',{},'Lessons'),p(k.length+' lessons on this device. They open without internet.','mute'),...k.map(id=>{const it=PLAN.weeks.flatMap(w=>w.items).find(i=>i[3]===id);return card(el('h3',{},el('a',{href:'#lesson/'+id},LESSONS[id].title)),p(LESSONS[id].time+(it&&C.done(all,it[0])?' · closed':''),'mute'))}),p('New lessons are added as you reach them.','mute')]},
 lesson(id){const l=LESSONS[id];if(!l)return[el('h1',{},'Lesson not found'),el('a',{href:'#lessons'},'All lessons')];const a=el('article',{className:'lesson'});a.innerHTML=l.html;const it=PLAN.weeks.flatMap(w=>w.items).find(i=>i[3]===id);return[p(l.time,'mute'),el('h1',{},l.title),a,it?el('div',{className:'row'},btn('Explain and close',()=>finish(itemOf(it[0])))):null]},
 doubts(){const all=C.load(),d=C.list('doubt',all).sort((a,b)=>(b.level==='blocking')-(a.level==='blocking')||b.made-a.made),open=d.filter(x=>x.open),shut=d.filter(x=>!x.open);
  const one=x=>{const ans=all['ans:'+x.id];return card(p({blocking:'Blocking',later:'Can wait',idea:'Idea for later'}[x.level]+(x.about?' · '+x.about:'')+' · '+new Date(x.made).toLocaleDateString('en-IN',{day:'numeric',month:'short'}),'mute'),p(x.text,'pre'),ans&&!ans.deleted?el('div',{},el('h3',{},'Answer'),p(ans.text,'pre')):null,
@@ -90,4 +90,12 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){calm();C.
 let day=C.dayKey();setInterval(()=>{if(C.dayKey()!==day){day=C.dayKey();calm()}},60000);setInterval(()=>{if(!document.hidden)C.sync()},300000);
 C.device();render();C.sync();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+// New lessons: an installed app can stay open for days, so look for a new version whenever it comes back to the screen.
+if('serviceWorker'in navigator&&location.protocol!=='file:'){const sw=navigator.serviceWorker;let reg,asked=0,had=!!sw.controller,fresh=false;
+ const look=()=>{if(reg&&navigator.onLine&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}};
+ // Reload by itself only when nothing is being read or typed. Otherwise offer a button.
+ const apply=()=>{if(!fresh)return;const[r]=route(),busy=dlg.open||r==='lesson'||r==='settings'||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);if(busy)$('#update').hidden=false;else{fresh=false;location.reload()}};
+ $('#update').onclick=()=>location.reload();
+ sw.addEventListener('controllerchange',()=>{if(!had){had=true;return}fresh=true;apply()});
+ sw.register('sw.js').then(r=>{reg=r;asked=Date.now()}).catch(()=>{});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){look();apply()}});addEventListener('online',look);addEventListener('hashchange',apply);setInterval(()=>{if(!document.hidden)look()},300000)}
