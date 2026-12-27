@@ -2,6 +2,7 @@
   python tools/doubts.py status [days]        everything done in the app in the last days (default 7)
   python tools/doubts.py list                 open doubts
   python tools/doubts.py answer <id> <file>   save an answer; it appears in the app after a sync
+  python tools/doubts.py add <file.json>      save solved doubts from the chat: [{"about","text","answer"}, ...]
 Expects the private repository cloned next to this one, as ../study-data"""
 import json, subprocess, sys, time
 from pathlib import Path
@@ -47,5 +48,19 @@ def main(a):
         mine[k] = {"id": k, "type": "answer", "text": Path(a[2]).read_text(encoding="utf-8").strip(), "at": now, "made": now}
         OUT.write_text(json.dumps(mine, ensure_ascii=False, indent=1), encoding="utf-8")
         git("add", "data/claude.json"); git("commit", "-qm", "answer a doubt"); git("push", "-q"); print("answered", a[1])
+    elif a[:1] == ["add"] and len(a) == 2:
+        new = json.loads(Path(a[1]).read_text(encoding="utf-8")); now = int(time.time() * 1000)
+        mine = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
+        have = {r["text"] for r in allr.values() if r["type"] == "doubt" and not r.get("deleted")}
+        n = 0
+        for d in new:
+            if d["text"] in have: print("already there:", d["text"]); continue
+            n += 1; i = f"doubt:chat-{now}-{n}"
+            mine[i] = {"id": i, "type": "doubt", "text": d["text"], "about": d["about"], "level": "later", "open": False, "at": now + n, "made": now + n}
+            mine["ans:" + i] = {"id": "ans:" + i, "type": "answer", "text": d["answer"], "at": now + n, "made": now + n}
+        if n:
+            OUT.write_text(json.dumps(mine, ensure_ascii=False, indent=1), encoding="utf-8")
+            git("add", "data/claude.json"); git("commit", "-qm", "save chat doubts"); git("push", "-q")
+        print("added", n)
     else: sys.exit(__doc__)
 main(sys.argv[1:])

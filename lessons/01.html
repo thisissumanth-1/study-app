@@ -4,7 +4,7 @@
 
 <h2>1. Start with your own model</h2>
 <p>Your sales forecast from the practice notebook had an error of 0.064. Now look at its mistakes one weekday at a time.</p>
-<p><strong>Do this first, in Jupyter:</strong> take <code>y_test - pred</code>, group it by day of the week, and look at the average for each day. A positive number means the model forecast too low.</p>
+<p><strong>Do this first, in Jupyter:</strong> take <code>y_test - pred</code>, group it by day of the week, and look at the average for each day. A positive number means the model forecast too low. (With <code>pred - y_test</code> the signs are reversed.)</p>
 <details><summary>I have tried it. Show the averages.</summary>
 <table><tr><th>Day</th><th>Average error (units)</th><th>Days in test</th></tr>
 <tr><td>Monday</td><td>−14.0</td><td>14</td></tr><tr><td>Tuesday</td><td>−3.9</td><td>14</td></tr><tr><td>Wednesday</td><td>−4.3</td><td>14</td></tr><tr><td>Thursday</td><td>+3.0</td><td>14</td></tr><tr><td>Friday</td><td>−9.0</td><td>15</td></tr><tr><td><strong>Saturday</strong></td><td><strong>+29.7</strong></td><td>14</td></tr><tr><td>Sunday</td><td>+6.2</td><td>14</td></tr></table>
@@ -36,10 +36,11 @@
 <ol><li>Saturday: average +29.7, SE 5.9</li><li>Wednesday: average −4.3, SE 7.0</li></ol>
 <details><summary>Check my answer</summary>
 <p><strong>Saturday:</strong> 29.7 ÷ 5.9 ≈ 5 standard errors. Not luck. The model is always too low on Saturdays.</p>
-<p><strong>Wednesday:</strong> 4.3 ÷ 7.0 ≈ 0.6 standard errors. Easily luck. Leave it alone.</p>
+<p><strong>Wednesday:</strong> 4.3 ÷ 7.0 ≈ 0.6 standard errors. Luck could easily explain it, but that doesn’t prove there is no lean. <strong>You can’t tell yet.</strong></p>
 <p><strong>Why Saturday?</strong> The model only knows recent averages and yesterday. Nothing tells it that tomorrow is a weekend. A thousand more Saturdays would not help. A weekend column would.</p></details>
 <p>One caution: you checked seven days. The more groups you check, the more likely one passes 2 standard errors by luck. A value near 2 needs a second look; a value of 5 does not.</p>
 
+<p><strong>What more data does.</strong> The SE always shrinks, whatever kind of error you have. Watch the average error instead: if it was only noise, it moves towards zero. If the lean is real, it stays.</p>
 <h2>5. Why more data can’t fix everything</h2>
 <p>Back to the test question. Product X: 20 views, 3 purchases, 15%. It was shown only to people who searched for it by name.</p>
 <p>The picture uses a made-up “true” rate: suppose X would sell to 5% of people if <em>everyone</em> saw it.</p>
@@ -52,6 +53,8 @@
 <p>With 20 views the SE is about 8 percentage points. With 5,000 it is about 0.5. The range gets narrow, but it closes in on <strong>15%, the wrong number</strong>. You have become more certain about the wrong answer.</p>
 <p>The noise went away. The effect of <em>who was asked</em> stayed.</p>
 
+<p><strong>So there are two questions, and the SE answers only the first:</strong></p>
+<ol><li><strong>Is the gap bigger than luck?</strong> Divide the average error by its SE. Above about 2, it is probably a real lean. Below that, you can’t tell yet.</li><li><strong>Was the data collected fairly?</strong> The SE can’t see this. Ask who or what is missing.</li></ol>
 <h2>6. The two together</h2>
 <p>For repeated errors of the same kind, the two parts add up like this:</p>
 <p class="f">average squared error ≈ bias² + variance</p>
