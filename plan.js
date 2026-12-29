@@ -2,7 +2,7 @@
 // Item: [id, kind, title, lessonId?]. kind: theory | coding | sql
 window.PLAN={start:'2026-12-28',minMinutes:20,weekHours:15,badWeekHours:10,weeks:[
 {id:'w1',from:'2026-12-28',title:'Noise and spread',items:[
-['w1t1','theory','Noise vs systematic error','01'],['w1t2','theory','Distributions, mean, variance and standard deviation','02'],['w1t3','theory','Standard error: where s/√n comes from'],
+['w1t1','theory','Noise vs systematic error','01'],['w1t2','theory','Distributions, mean, variance and standard deviation','02'],['w1t3','theory','Standard error: where s/√n comes from','03'],
 ['w1c1','coding','Merges and row-count checks'],['w1c2','coding','Missing values, dates and copies'],['w1c3','coding','groupby, pivot tables and checking totals'],['w1s1','sql','Window functions, timed']]},
 {id:'w2',from:'2027-01-04',title:'Intervals, tests and fair comparisons',items:[
 ['w2t1','theory','Confidence intervals'],['w2t2','theory','Basic probability and Bayes'],['w2t3','theory','P-values, power and smallest detectable effect'],['w2t4','theory','Confounding and selection bias'],
