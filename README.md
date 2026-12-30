@@ -12,5 +12,6 @@ A small offline study app: schedule, lessons, time log and a doubt pad. It is a 
 3. Run `python tools/build.py`, commit and push. Devices pick up the new version the second time they open the app online.
 
 ## Tools
+- Questions live in the private data, not here. `tools/doubts.py ask` loads them and `review` answers them; no new app version is needed.
 - `tools/doubts.py`: read all activity, answer doubts and save chat doubts, using the private repository.
 - `tools/install-reminders.ps1`: daily Windows reminders. Put the app's address in `app-url.txt` to make them open it.

@@ -37,10 +37,44 @@ function finish(it){const all=C.load();if(it.kind!=='theory'){save({id:'done:'+i
 function doubtDialog(about){const t=area('doubt',{placeholder:'What is confusing you?'}),k=el('select',{},el('option',{value:'blocking'},'It is blocking me'),el('option',{value:'later',selected:true},'It can wait'),el('option',{value:'idea'},'It is a new idea for later'));
  const a=about?p('About: '+about,'mute'):null;
  modal(el('h2',{},'Add a doubt'),a,el('label',{},'Your doubt',t),el('label',{},'How urgent is it?',k),el('div',{className:'row'},btn('Save doubt',()=>{const v=t.value.trim();if(!v){t.focus();return}if(save({id:C.uid('doubt'),type:'doubt',text:v,level:k.value,about:about||'',open:true})){clearDraft('doubt');close()}}),btn('Cancel',close,'alt')));t.focus()}
-function about(){const[r,a]=route();if(r==='lesson'&&LESSONS[a]){let s='';for(const h of main.querySelectorAll('.lesson h2'))if(h.getBoundingClientRect().top<innerHeight*.35)s=h.textContent;return LESSONS[a].title+(s?' › '+s:'')}const t=timer();return t&&t.item&&itemOf(t.item)?itemOf(t.item).title:''}
+function about(){const[r,a]=route();if(r==='questions'&&a){const q=C.load()[a];return q?'Question: '+q.text.split('\n')[0]:''}if(r==='lesson'&&LESSONS[a]){let s='';for(const h of main.querySelectorAll('.lesson h2'))if(h.getBoundingClientRect().top<innerHeight*.35)s=h.textContent;return LESSONS[a].title+(s?' › '+s:'')}const t=timer();return t&&t.item&&itemOf(t.item)?itemOf(t.item).title:''}
+
+/* Claude's questions: they arrive with the synced data, so new ones need no new app version */
+const LEVEL={1:'Do first',2:'Next',3:'If you have time'},MARK={right:'Right',partly:'Partly right',missed:'Missed',unsure:'Did not know',open:'For Claude to review'};
+const questions=all=>C.list('question',all).sort((a,b)=>a.p-b.p||a.made-b.made);
+const answerOf=(all,q)=>{const r=all['qa:'+q.id];return r&&!r.deleted?r:null};
+const waiting=all=>questions(all).filter(q=>!answerOf(all,q));
+const qmin=l=>l.reduce((s,q)=>s+q.min,0);
+const skipped=new Set();
+const nextQ=(all,not)=>{const l=waiting(all).filter(q=>q.id!==not);return l.find(q=>!skipped.has(q.id))||l[0]};
+const goQ=q=>{location.hash=q?'questions/'+q.id:'questions'};
+function answerQ(q,r){if(save({id:'qa:'+q.id,type:'qanswer',q:q.id,day:C.dayKey(),...r})){clearDraft('q.'+q.id);skipped.delete(q.id);render()}}
+function doneToday(all){const l=questions(all).filter(q=>{const a=answerOf(all,q);return a&&a.day===C.dayKey()}),logged=C.list('log',all).filter(x=>x.item==='questions'&&x.day===C.dayKey()).reduce((s,x)=>s+x.min,0);return{n:l.length,min:qmin(l),left:qmin(l)-logged}}
+function questionPage(id){const all=C.load(),q=all[id];if(!q||q.type!=='question'||q.deleted)return[el('h1',{},'Question not found'),el('a',{href:'#questions'},'All questions')];
+ const a=answerOf(all,q),rev=all['rev:'+id],nx=nextQ(all,id),out=[el('a',{href:'#questions'},'All questions'),p([LEVEL[q.p],q.topic,'about '+q.min+' min'].join(' · '),'mute'),el('h1',{className:'q pre'},q.text),q.code?el('pre',{className:'code'},q.code):null];
+ if(!a){
+  if(q.options)out.push(el('div',{className:'opts'},q.options.map((o,i)=>btn(o,()=>answerQ(q,{pick:i,mark:i===q.right?'right':'missed'}),'alt'))));
+  else{const t=area('q.'+id,{placeholder:'Short is fine'}),e=p('','mute');e.setAttribute('role','status');out.push(el('label',{},'Your answer',t),e,el('div',{className:'row'},btn(q.answer?'Check my answer':'Save answer',()=>{const v=t.value.trim();if(!v){e.textContent='Write something first, even a guess.';t.focus();return}answerQ(q,{text:v,mark:q.answer?null:'open'})})))}
+  out.push(el('div',{className:'row'},q.answer?btn('I don’t know, show me',()=>answerQ(q,{text:getDraft('q.'+id).trim(),mark:'unsure'}),'quiet'):null,nx?btn('Do this later',()=>{skipped.add(id);goQ(nextQ(C.load(),id))},'quiet'):null));
+  return out}
+ if(q.options)out.push(el('div',{className:'opts'},q.options.map((o,i)=>el('div',{className:'opt'+(i===q.right?' good':i===a.pick?' bad':'')},o,i===q.right?el('b',{},'Right answer'):null,i===a.pick&&i!==q.right?el('b',{},'You chose this'):null))));
+ else if(a.text)out.push(card(el('h3',{},'You wrote'),p(a.text,'pre')));
+ if(a.mark)out.push(p(MARK[a.mark]+'.','mark'));
+ if(q.answer)out.push(card(el('h3',{},q.options?'Why':'Compare with this'),p(q.answer,'pre')));
+ if(!a.mark)out.push(p('How close were you?'),el('div',{className:'row'},[['right','Got it'],['partly','Partly'],['missed','Missed it']].map(([m,t])=>btn(t,()=>answerQ(q,{mark:m}),'alt'))));
+ if(rev&&!rev.deleted)out.push(card(el('h3',{},'Claude’s review'),p(rev.text,'pre')));
+ if(a.mark)out.push(el('div',{className:'row'},nx?btn('Next question',()=>goQ(nx)):btn('All done',()=>goQ()),a.mark==='open'?btn('Edit my answer',()=>{const t=el('textarea',{value:a.text});modal(el('h2',{},'Edit your answer'),el('label',{},'Your answer',t),el('div',{className:'row'},btn('Save changes',()=>{if(t.value.trim()&&save({id:a.id,text:t.value.trim()}))close()}),btn('Cancel',close,'alt')))},'quiet'):null));
+ return out}
 
 /* pages */
 const pages={
+questions(id){if(id)return questionPage(id);const all=C.load(),qs=questions(all),w=waiting(all),d=doneToday(all),old=qs.filter(q=>answerOf(all,q)).sort((a,b)=>answerOf(all,b).made-answerOf(all,a).made),out=[el('h1',{},'Claude’s questions')];
+ if(!qs.length)return[...out,p('No questions on this device yet. They arrive when the app syncs.')];
+ out.push(card(p(w.length?w.length+' waiting, about '+qmin(w)+' min in total. The most useful ones come first, so stop whenever you like: 10 to 20 minutes is plenty for one day.':'All answered. Ask Claude for more in the study chat.'),d.n?p('Today: '+d.n+' answered, about '+d.min+' min.','mute'):null,
+  el('div',{className:'row'},w.length?btn(d.n?'Continue':'Start',()=>goQ(nextQ(all))):null,d.left>0?btn('Add to study time',()=>logDialog(d.left,'theory','questions'),'alt'):null)));
+ for(const l of[1,2,3]){const g=w.filter(q=>q.p===l);if(g.length)out.push(el('h2',{},LEVEL[l]+' · '+qmin(g)+' min'),el('ul',{className:'qs'},g.map(q=>el('li',{},el('a',{href:'#questions/'+q.id},q.text.split('\n')[0]),el('span',{className:'mute'},q.topic+' · '+q.min+' min')))))}
+ if(old.length)out.push(el('details',{},el('summary',{},'Answered ('+old.length+')'),el('ul',{className:'qs'},old.map(q=>{const a=answerOf(all,q),rev=all['rev:'+q.id];return el('li',{},el('a',{href:'#questions/'+q.id},q.text.split('\n')[0]),el('span',{className:'mute'},(MARK[a.mark]||'Not marked yet')+(rev&&!rev.deleted?' · reviewed by Claude':'')))}))));
+ return out},
 today(){const all=C.load(),today=C.dayKey(),mins=C.minutesByDay(all),m=mins[today]||0,w=C.current(all),it=nextItem(all),t=timer(),miss=C.missed(all),out=[];
  out.push(el('h1',{},m>=PLAN.minMinutes?'Today counts':'Today'));
  if(miss>=4)out.push(p('You have missed '+miss+' study days in the last two weeks, beyond your days off. Do 20 minutes now, then ask for outside help as you agreed.','warn'));
@@ -52,6 +86,7 @@ today(){const all=C.load(),today=C.dayKey(),mins=C.minutesByDay(all),m=mins[toda
   el('div',{className:'row'},it.lesson&&LESSONS[it.lesson]?el('a',{className:'btn',href:'#lesson/'+it.lesson},'Open lesson'):null,btn(it.kind==='theory'?'Explain and close':'Mark finished',()=>finish(it),'alt'))))}
  else out.push(el('h2',{},'Next up'),card(p('Every topic this week is closed. Take the weekend test: 45 minutes, no AI, and rested.'),el('div',{className:'row'},btn('Record the test result',()=>testDialog(w)))));
  const open=C.list('doubt',all).filter(d=>d.open&&d.level==='blocking').length;if(open)out.push(p([open+' blocking doubt'+(open>1?'s are':' is')+' open. ',el('a',{href:'#doubts'},'See doubts')]));
+ const qw=waiting(all),q1=qw.filter(q=>q.p===qw[0].p);if(qw.length)out.push(el('h2',{},'Claude’s questions'),card(p(qw.length+' waiting. The first '+(q1.length>1?q1.length+' take':'one takes')+' about '+qmin(q1)+' min.'),el('div',{className:'row'},el('a',{className:'btn alt',href:'#questions'},'Open questions'))));
  const mon=monday(today);out.push(el('h2',{},'This week'),week(mins,mon,today),p(hrs(sum(mins,mon))+' of '+PLAN.weekHours+' h. In a hard week, '+PLAN.badWeekHours+' h is enough.','mute'));
  const planned=PLAN.weeks.filter(x=>x.from<=today).pop();if(planned&&PLAN.weeks.indexOf(planned)>PLAN.weeks.indexOf(w))out.push(p('The calendar is on week '+(PLAN.weeks.indexOf(planned)+1)+'. Finish week '+(PLAN.weeks.indexOf(w)+1)+' first, then ask Claude to adjust the plan.','warn'));
  return out},
@@ -81,7 +116,7 @@ const route=()=>{const[a,b]=(location.hash.slice(1)||'today').split('/');return[
 let last='';
 function render(){const[r,a]=route();if(dlg.open)return;const here=r+'/'+(a||''),y=scrollY,same=here===last;last=here;main.replaceChildren(...pages[r](a).filter(Boolean));for(const n of document.querySelectorAll('nav a')){const on=n.hash==='#'+(r==='lesson'?'lessons':r);if(on)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current')}scrollTo(0,same?y:0);if(r==='doubts'&&a==='new'){history.replaceState(null,'','#doubts');last='doubts/';doubtDialog('')}}
 // Data from another device must not redraw the page while a lesson or a form is in use.
-const calm=()=>{const[r]=route();if(!dlg.open&&r!=='lesson'&&r!=='settings')render()};
+const calm=()=>{const[r]=route();if(!dlg.open&&r!=='lesson'&&r!=='settings'&&document.activeElement.tagName!=='TEXTAREA')render()};
 C.on(()=>{$('#sync').textContent=statusText();if(C.state.kind==='error')warn(C.state.msg+' Your work is saved on this device.');else if(C.state.kind==='ok')warn(C.state.msg)},calm);
 $('#sync').onclick=()=>{location.hash='settings'};$('#fab').onclick=()=>doubtDialog(about());
 addEventListener('hashchange',()=>{if(dlg.open)dlg.close();render();main.focus({preventScroll:true})});
